@@ -12,7 +12,14 @@ import { LoadingState, ErrorState } from '../components/LoadingState';
 import { LeafletMap, YLORRD_CSS_GRADIENT, ylorrdColor, type MapCirclePoint } from '../components/LeafletMap';
 import { PlotlyChart } from '../components/PlotlyChart';
 import { useJsonData } from '../utils/dataLoader';
-import { COLORS, GUILD_COLORS, fmtPct, formatCovariateLabel, formatProcessLabel } from '../utils/theme';
+import {
+  COLORS,
+  GUILD_COLORS,
+  fmtPct,
+  formatCovariateLabel,
+  formatProcessShortLabel,
+} from '../utils/theme';
+import { getLocationDisplayName } from '../utils/locations';
 
 interface SpeciesExplorerTabProps {
   traits: TraitsData;
@@ -96,6 +103,8 @@ export function SpeciesExplorerTab({
       const leftVal = leftMapMode === 'obs_rate' ? obsRate : psiNaive;
       const leftTitle = leftMapMode === 'obs_rate' ? 'Observed detection rate' : 'Naive occupancy (ψ_p)';
 
+      const locLabel = getLocationDisplayName(site.location, site.site);
+
       leftPts.push({
         id: siteIdx,
         lat: site.lat,
@@ -106,7 +115,7 @@ export function SpeciesExplorerTab({
         popupHtml: `
           <div style="font-size:12px;line-height:1.45;">
             <div style="font-weight:700;color:#0f172a;">${site.site}</div>
-            <div style="color:#64748b;">${site.location} · ${site.environment}</div>
+            <div style="color:#64748b;">${locLabel} · ${site.environment}</div>
             <div style="margin-top:4px;"><b>${leftTitle}:</b> ${(leftVal * 100).toFixed(1)}%</div>
             <div><b>Model ψ:</b> ${(psiModel * 100).toFixed(1)}%</div>
             <div><b>Detected:</b> ${nDet} / ${nYrs} sampled years</div>
@@ -124,7 +133,7 @@ export function SpeciesExplorerTab({
         popupHtml: `
           <div style="font-size:12px;line-height:1.45;">
             <div style="font-weight:700;color:#0f172a;">${site.site}</div>
-            <div style="color:#64748b;">${site.location} · ${site.environment}</div>
+            <div style="color:#64748b;">${locLabel} · ${site.environment}</div>
             <div style="margin-top:4px;"><b>Model ψ:</b> ${(psiModel * 100).toFixed(1)}%</div>
             <div><b>${leftTitle}:</b> ${(leftVal * 100).toFixed(1)}%</div>
             <div><b>Detected:</b> ${nDet} / ${nYrs} sampled years</div>
@@ -204,7 +213,7 @@ export function SpeciesExplorerTab({
       .filter((c) => c.species === activeSpecies.name && c.covariate !== '(Intercept)')
       .map((c) => ({
         ...c,
-        label: `${formatProcessLabel(c.process).split(' ')[0]} · ${formatCovariateLabel(c.covariate)}`,
+        label: `${formatProcessShortLabel(c.process)} · ${formatCovariateLabel(c.covariate)}`,
       }))
       .reverse();
 
@@ -420,6 +429,17 @@ export function SpeciesExplorerTab({
               </label>
             </div>
           </div>
+
+          {!activeSpecies.has_records && (
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed">
+              <strong>Unrecorded in the 230 modeled sites (excluded from manuscript):</strong>{' '}
+              <em>{activeSpecies.name}</em> was only recorded at sites dropped due to missing
+              Bio-ORACLE primary productivity (<code className="font-mono">pp</code>) data, so the
+              manuscript reports <strong>288 species</strong>. Because there are zero detections in
+              the modeled matrix, the probabilities displayed below come from hierarchical Stan
+              prior/shrinkage draws rather than observed detections.
+            </div>
+          )}
         </Card>
       </div>
 
@@ -495,6 +515,17 @@ export function SpeciesExplorerTab({
               </div>
             </div>
           </div>
+
+          {!activeSpecies.has_records && (
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed">
+              <strong>Unrecorded in the 230 modeled sites (excluded from manuscript):</strong>{' '}
+              <em>{activeSpecies.name}</em> was only recorded at sites dropped due to missing
+              Bio-ORACLE primary productivity (<code className="font-mono">pp</code>) data, so the
+              manuscript reports <strong>288 species</strong>. Because there are zero detections in
+              the modeled matrix, the probabilities displayed below come from hierarchical Stan
+              prior/shrinkage draws rather than observed detections.
+            </div>
+          )}
         </Card>
 
         {loading && <LoadingState message={`Loading predictions for ${activeSpecies.name}...`} />}

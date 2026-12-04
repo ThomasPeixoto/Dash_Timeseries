@@ -101,3 +101,13 @@ export function formatProcessLabel(proc: string): string {
   return map[proc] ?? proc;
 }
 
+export function formatProcessShortLabel(proc: string): string {
+  const map: Record<string, string> = {
+    psi: 'Initial occupancy',
+    g: 'Colonization',
+    e: 'Local extinction',
+    p: 'Detection',
+  };
+  return map[proc] ?? proc;
+}
+

@@ -4,6 +4,7 @@ import { Card } from '../components/Card';
 import { KpiCard } from '../components/KpiCard';
 import { LeafletMap, YLORRD_CSS_GRADIENT, ylorrdColor, type MapCirclePoint } from '../components/LeafletMap';
 import { fmtNum, fmtPct } from '../utils/theme';
+import { FIG1_LOCATIONS, getLocationDisplayName } from '../utils/locations';
 
 type MapMetricKey =
   | 'mean_S_corr'
@@ -49,16 +50,18 @@ const MAP_METRIC_META: Record<
     description: 'Cumulative transects across all sampled years at the site.',
   },
   pp: {
-    label: 'Primary Productivity (PP)',
-    unit: 'mg C/m²/d',
+    label: 'Primary Productivity (Bio-ORACLE)',
+    unit: 'mmol m⁻³',
     digits: 2,
-    description: 'Site-level mean primary productivity covariate used in Stan model.',
+    description:
+      'Total phytoplankton concentration (mmol m⁻³, Bio-ORACLE), included as a covariate in the Stan SET2026 model.',
   },
   sst: {
-    label: 'Sea Surface Temperature (SST)',
+    label: 'Sea Surface Temperature (SST — not in model)',
     unit: '°C',
     digits: 2,
-    description: 'Site-level mean sea surface temperature across surveys.',
+    description:
+      'Site-level mean sea surface temperature across surveys. Displayed for environmental context only — SST was not included in the Stan SET2026 model.',
   },
 };
 
@@ -74,7 +77,9 @@ export function OverviewTab({ data }: { data: OverviewData }) {
 
   const focusTarget = useMemo(() => {
     if (!focusLocation) return { lat: -14.5, lon: -38.5, zoom: 4 };
-    const matches = data.sites.filter((s) => s.location === focusLocation);
+    const matches = data.sites.filter(
+      (s) => getLocationDisplayName(s.location, s.site) === focusLocation,
+    );
     if (matches.length === 0) return null;
     const lat = matches.reduce((a, b) => a + b.lat, 0) / matches.length;
     const lon = matches.reduce((a, b) => a + b.lon, 0) / matches.length;
@@ -101,7 +106,7 @@ export function OverviewTab({ data }: { data: OverviewData }) {
         popupHtml: `
           <div style="font-size:12px;line-height:1.45;">
             <div style="font-weight:700;color:#0f172a;margin-bottom:2px;">${s.site}</div>
-            <div style="color:#64748b;margin-bottom:4px;">${s.location} · <b>${s.environment}</b></div>
+            <div style="color:#64748b;margin-bottom:4px;">${getLocationDisplayName(s.location, s.site)} · <b>${s.environment}</b></div>
             <div><b>${meta.label}:</b> ${val.toFixed(meta.digits)} ${meta.unit}</div>
             <div><b>Richness (Obs → Corr):</b> ${s.mean_S_obs.toFixed(1)} → ${s.mean_S_corr.toFixed(1)}</div>
             <div><b>Sampled:</b> ${s.n_years_sampled} yrs (${s.first_year}–${s.last_year}), ${s.total_transects} transects</div>
@@ -133,12 +138,12 @@ export function OverviewTab({ data }: { data: OverviewData }) {
         <KpiCard
           label="Reef Sites"
           value={k.n_sites}
-          subtext={`${k.n_locations} locations · ${k.n_coast_sites} Coast · ${k.n_islands_sites} Islands`}
+          subtext={`${FIG1_LOCATIONS.length} Fig. 1 locations · ${k.n_coast_sites} Coast · ${k.n_islands_sites} Islands`}
         />
         <KpiCard
           label="Modeled Species"
           value={k.n_species_modeled}
-          subtext={`${k.n_species_recorded} recorded · ${k.n_species_unrecorded} unrecorded`}
+          subtext={`${k.n_species_recorded} in manuscript · ${k.n_species_unrecorded} unrecorded (missing PP)`}
         />
         <KpiCard
           label="Survey Window"
@@ -178,6 +183,13 @@ export function OverviewTab({ data }: { data: OverviewData }) {
                   ))}
                 </select>
                 <p className="text-xs text-slate-500 mt-1.5">{meta.description}</p>
+                {metric === 'sst' && (
+                  <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-900">
+                    <strong>Model note:</strong> SST is shown only as descriptive context and was{' '}
+                    <strong>not</strong> used as a predictor in the Stan SET2026 model (which uses
+                    latitude, environment, year, and Bio-ORACLE primary productivity).
+                  </div>
+                )}
               </div>
 
               <div>
@@ -212,7 +224,7 @@ export function OverviewTab({ data }: { data: OverviewData }) {
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-teal-600 focus:outline-none"
                 >
                   <option value="">All Brazil (Overview)</option>
-                  {data.locations.map((loc) => (
+                  {FIG1_LOCATIONS.map((loc) => (
                     <option key={loc} value={loc}>
                       {loc}
                     </option>
@@ -230,7 +242,7 @@ export function OverviewTab({ data }: { data: OverviewData }) {
           {selectedSite && (
             <Card
               title="Selected Site"
-              subtitle={selectedSite.location}
+              subtitle={getLocationDisplayName(selectedSite.location, selectedSite.site)}
               action={
                 <button
                   type="button"
@@ -279,10 +291,10 @@ export function OverviewTab({ data }: { data: OverviewData }) {
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-slate-500">Primary Productivity</dt>
-                  <dd className="font-medium text-slate-800">{selectedSite.pp.toFixed(2)}</dd>
+                  <dd className="font-medium text-slate-800">{selectedSite.pp.toFixed(2)} mmol m⁻³</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-500">Mean SST</dt>
+                  <dt className="text-slate-500">Mean SST (not in model)</dt>
                   <dd className="font-medium text-slate-800">{selectedSite.sst.toFixed(2)} °C</dd>
                 </div>
               </dl>

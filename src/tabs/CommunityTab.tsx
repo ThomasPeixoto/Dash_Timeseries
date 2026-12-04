@@ -4,6 +4,7 @@ import type { CommunityData, Environment, OverviewData } from '../types/dashboar
 import { Card } from '../components/Card';
 import { PlotlyChart } from '../components/PlotlyChart';
 import { COLORS, fmtNum, fmtPct } from '../utils/theme';
+import { FIG1_LOCATIONS, getLocationDisplayName } from '../utils/locations';
 
 interface CommunityTabProps {
   community: CommunityData;
@@ -148,7 +149,7 @@ export function CommunityTab({ community, overview }: CommunityTabProps) {
     if (highlightLoc) {
       const bySite = new Map<string, typeof filteredSiteYears>();
       filteredSiteYears
-        .filter((r) => r.location === highlightLoc)
+        .filter((r) => getLocationDisplayName(r.location, r.site) === highlightLoc)
         .forEach((r) => {
           const arr = bySite.get(r.site) ?? [];
           arr.push(r);
@@ -272,7 +273,7 @@ export function CommunityTab({ community, overview }: CommunityTabProps) {
     });
 
     if (highlightLoc) {
-      const rows = filteredSiteYears.filter((r) => r.location === highlightLoc);
+      const rows = filteredSiteYears.filter((r) => getLocationDisplayName(r.location, r.site) === highlightLoc);
       if (rows.length > 0) {
         traces.push({
           type: 'scatter',
@@ -366,7 +367,7 @@ export function CommunityTab({ community, overview }: CommunityTabProps) {
     if (highlightLoc) {
       const bySite = new Map<string, typeof filteredPairs>();
       filteredPairs
-        .filter((r) => r.location === highlightLoc)
+        .filter((r) => getLocationDisplayName(r.location, r.site) === highlightLoc)
         .forEach((r) => {
           const arr = bySite.get(r.site) ?? [];
           arr.push(r);
@@ -438,7 +439,7 @@ export function CommunityTab({ community, overview }: CommunityTabProps) {
     if (highlightLoc) {
       const bySite = new Map<string, typeof filteredSiteYears>();
       filteredSiteYears
-        .filter((r) => r.location === highlightLoc)
+        .filter((r) => getLocationDisplayName(r.location, r.site) === highlightLoc)
         .forEach((r) => {
           const arr = bySite.get(r.site) ?? [];
           arr.push(r);
@@ -504,7 +505,7 @@ export function CommunityTab({ community, overview }: CommunityTabProps) {
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-teal-600 focus:outline-none"
               >
                 <option value="">None</option>
-                {overview.locations.map((loc) => (
+                {FIG1_LOCATIONS.map((loc) => (
                   <option key={loc} value={loc}>
                     {loc}
                   </option>

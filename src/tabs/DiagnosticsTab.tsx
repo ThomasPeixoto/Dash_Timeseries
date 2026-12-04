@@ -6,7 +6,12 @@ import { KpiCard } from '../components/KpiCard';
 import { PlotlyChart } from '../components/PlotlyChart';
 import { CHAIN_COLORS, COLORS } from '../utils/theme';
 
-export function DiagnosticsTab({ diagnostics }: { diagnostics: DiagnosticsData }) {
+interface DiagnosticsTabProps {
+  diagnostics: DiagnosticsData;
+  onOpenDrivers?: () => void;
+}
+
+export function DiagnosticsTab({ diagnostics, onOpenDrivers }: DiagnosticsTabProps) {
   const paramKeys = Object.keys(diagnostics.chain_densities);
   const [selectedParam, setSelectedParam] = useState<string>(paramKeys[0] ?? 'mu_psi[1]');
   const [worstView, setWorstView] = useState<'rhat' | 'ess'>('rhat');
@@ -73,6 +78,33 @@ export function DiagnosticsTab({ diagnostics }: { diagnostics: DiagnosticsData }
           value={Math.round(s.ess_bulk_median).toLocaleString('en-US')}
           subtext={`median ESS-bulk · min ${s.ess_bulk_min.toFixed(1)} · ${s.n_ess_below_400} < 400`}
         />
+      </div>
+
+      {/* Note on raw vs centered latitude scale */}
+      <div className="rounded-xl border border-sky-200 bg-sky-50/80 px-4 py-3 text-xs text-sky-950 flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-0.5 max-w-4xl">
+          <p className="font-semibold text-sky-900">
+            Note on parameter scale (uncentered Stan parameters vs. centered manuscript values)
+          </p>
+          <p className="text-sky-900/90 leading-relaxed">
+            The parameters shown here (<code className="font-mono">mu_*</code>) are on the{' '}
+            <strong>raw Stan model scale</strong> (<code className="font-mono">lat.std</code> and{' '}
+            <code className="font-mono">lat2.std</code>), where linear and quadratic latitude terms
+            are correlated (for example, <code className="font-mono">mu_e[2] = −0.542</code> overlaps
+            zero). The <strong>centered latitude effects</strong> reported in the manuscript (e.g.
+            local extinction <code className="font-mono">lat_linear = −0.626</code>, 95% CI
+            [−0.959, −0.302]) are presented in the <strong>Drivers &amp; Forest Plot</strong> tab.
+          </p>
+        </div>
+        {onOpenDrivers && (
+          <button
+            type="button"
+            onClick={onOpenDrivers}
+            className="shrink-0 px-3 py-1.5 rounded-lg bg-sky-700 text-white font-medium hover:bg-sky-800 transition cursor-pointer"
+          >
+            View centered effects in Drivers →
+          </button>
+        )}
       </div>
 
       {/* Chain Density + R-hat Histogram */}

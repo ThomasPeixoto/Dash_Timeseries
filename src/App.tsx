@@ -15,7 +15,7 @@ import { DriversTab } from './tabs/DriversTab';
 import { TraitsTab } from './tabs/TraitsTab';
 import { DiagnosticsTab } from './tabs/DiagnosticsTab';
 
-type TabKey = 'overview' | 'community' | 'species' | 'drivers' | 'traits' | 'diagnostics';
+export type TabKey = 'overview' | 'community' | 'species' | 'drivers' | 'traits' | 'diagnostics';
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'overview', label: 'Overview & Map' },
@@ -70,9 +70,16 @@ export function App() {
   const traits = useJsonData<TraitsData>('data/traits.json');
   const diagnostics = useJsonData<DiagnosticsData>('data/diagnostics.json');
 
+  const handleSelectTab = (tab: TabKey) => {
+    setActiveTab(tab);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  };
+
   const handleInspectSpecies = (speciesId: string) => {
     setSelectedSpeciesId(speciesId);
-    setActiveTab('species');
+    handleSelectTab('species');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -101,21 +108,28 @@ export function App() {
             </div>
           </div>
 
-          <nav className="flex items-center gap-1 overflow-x-auto pb-0 -mb-px" aria-label="Tabs">
+          <nav className="flex items-center gap-1.5 overflow-x-auto pb-1.5" aria-label="Tabs">
             {TABS.map((tab) => {
               const active = activeTab === tab.key;
               return (
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`inline-flex items-center px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition ${
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => handleSelectTab(tab.key)}
+                  className={`relative inline-flex items-center px-3.5 py-2 rounded-lg text-xs sm:text-sm whitespace-nowrap transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
                     active
-                      ? 'border-teal-600 text-teal-700 bg-teal-50/40'
-                      : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
+                      ? 'bg-teal-50 text-teal-800 font-semibold shadow-2xs ring-1 ring-teal-200/80'
+                      : 'text-slate-600 font-medium hover:text-slate-900 hover:bg-slate-100/80'
                   }`}
                 >
                   <span>{tab.label}</span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2.5 bottom-0.5 h-0.5 rounded-full bg-teal-600"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -193,7 +207,12 @@ export function App() {
           <>
             {diagnostics.loading && <LoadingState />}
             {diagnostics.error && <ErrorState message={diagnostics.error} />}
-            {diagnostics.data && <DiagnosticsTab diagnostics={diagnostics.data} />}
+            {diagnostics.data && (
+              <DiagnosticsTab
+                diagnostics={diagnostics.data}
+                onOpenDrivers={() => handleSelectTab('drivers')}
+              />
+            )}
           </>
         )}
       </main>

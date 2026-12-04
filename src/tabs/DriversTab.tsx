@@ -8,6 +8,7 @@ import {
   fmtPct,
   formatCovariateLabel,
   formatProcessLabel,
+  formatProcessShortLabel,
 } from '../utils/theme';
 
 interface DriversTabProps {
@@ -52,7 +53,7 @@ export function DriversTab({ drivers, traits, onInspectSpecies }: DriversTabProp
       .filter((c) => c.covariate !== '(Intercept)')
       .map((c) => ({
         ...c,
-        label: `${formatProcessLabel(c.process).split(' ')[0]} · ${formatCovariateLabel(c.covariate)}`,
+        label: `${formatProcessShortLabel(c.process)} · ${formatCovariateLabel(c.covariate)}`,
       }))
       .reverse();
 
@@ -136,7 +137,7 @@ export function DriversTab({ drivers, traits, onInspectSpecies }: DriversTabProp
         line: { color, width: 3 },
         text: pts.map(
           (p) =>
-            `<b>${env}</b><br>${varKey === 'lat' ? 'Lat' : 'PP'}: ${p.x.toFixed(2)}<br>Median: ${fmtPct(p.med, 2)}<br>95% CI: [${fmtPct(p.q2_5, 2)}, ${fmtPct(p.q97_5, 2)}]`,
+            `<b>${env}</b><br>${varKey === 'lat' ? 'Lat' : 'PP'}: ${p.x.toFixed(2)}${varKey === 'pp' ? ' mmol m⁻³' : '°'}<br>Median: ${fmtPct(p.med, 2)}<br>95% CI: [${fmtPct(p.q2_5, 2)}, ${fmtPct(p.q97_5, 2)}]`,
         ),
         hoverinfo: 'text',
       });
@@ -357,7 +358,10 @@ export function DriversTab({ drivers, traits, onInspectSpecies }: DriversTabProp
             data={ppGradTraces}
             height={300}
             layout={{
-              xaxis: { title: { text: 'Primary Productivity (mg C/m²/day)' }, gridcolor: COLORS.grid },
+              xaxis: {
+                title: { text: 'Primary Productivity — Total Phytoplankton (mmol m⁻³, Bio-ORACLE)' },
+                gridcolor: COLORS.grid,
+              },
               yaxis: {
                 title: { text: formatProcessLabel(gradProc) },
                 tickformat: '.1%',

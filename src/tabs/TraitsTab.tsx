@@ -23,10 +23,16 @@ type SortCol = 'name' | 'size_cm' | 'trophic_level' | 'gamma' | 'epsilon' | 'det
 export function TraitsTab({ traits, onInspectSpecies }: TraitsTabProps) {
   const [rate, setRate] = useState<TraitRateKey>('gamma');
   const [scale, setScale] = useState<'prob' | 'logit'>('prob');
+  const [recordedOnly, setRecordedOnly] = useState<boolean>(false);
   const [guildFilter, setGuildFilter] = useState<string>('All');
   const [search, setSearch] = useState<string>('');
   const [sortCol, setSortCol] = useState<SortCol>('gamma');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+
+  const activeSpeciesPool = useMemo(
+    () => (recordedOnly ? traits.species.filter((s) => s.has_records) : traits.species),
+    [traits.species, recordedOnly],
+  );
 
   const getSpeciesRateVal = (sp: TraitsData['species'][number], r: TraitRateKey, sc: 'prob' | 'logit') => {
     if (sc === 'prob') {
@@ -49,7 +55,7 @@ export function TraitsTab({ traits, onInspectSpecies }: TraitsTabProps) {
 
     // Species jitter points per guild
     guilds.forEach((g, idx) => {
-      const spp = traits.species.filter((s) => s.guild === g);
+      const spp = activeSpeciesPool.filter((s) => s.guild === g);
       const xJit = spp.map((_, i) => idx + (((i * 37) % 100) / 100 - 0.5) * 0.34);
       const yVals = spp.map((s) => getSpeciesRateVal(s, rate, scale));
       traces.push({
@@ -109,13 +115,13 @@ export function TraitsTab({ traits, onInspectSpecies }: TraitsTabProps) {
     });
 
     return { traces, guilds };
-  }, [traits.guild_means, traits.species, rate, scale]);
+  }, [traits.guild_means, activeSpeciesPool, rate, scale]);
 
   // Body size curve plot
   const sizePlotTraces = useMemo(() => {
     const traces: Data[] = [];
 
-    const sppWithSize = traits.species.filter((s) => s.size_cm !== null && s.guild !== null);
+    const sppWithSize = activeSpeciesPool.filter((s) => s.size_cm !== null && s.guild !== null);
     traits.guilds.forEach((g) => {
       const sub = sppWithSize.filter((s) => s.guild === g);
       traces.push({
@@ -173,12 +179,12 @@ export function TraitsTab({ traits, onInspectSpecies }: TraitsTabProps) {
     }
 
     return traces;
-  }, [traits.species, traits.guilds, traits.size_curves, rate, scale]);
+  }, [activeSpeciesPool, traits.guilds, traits.size_curves, rate, scale]);
 
   // Filtered & sorted table rows
   const tableRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const rows = traits.species.filter((sp) => {
+    const rows = activeSpeciesPool.filter((sp) => {
       if (guildFilter !== 'All' && sp.guild !== guildFilter) return false;
       if (
         q &&
@@ -211,7 +217,7 @@ export function TraitsTab({ traits, onInspectSpecies }: TraitsTabProps) {
         : (vb as number) - (va as number);
     });
     return rows;
-  }, [traits.species, guildFilter, search, sortCol, sortDir]);
+  }, [activeSpeciesPool, guildFilter, search, sortCol, sortDir]);
 
   const toggleSort = (col: SortCol) => {
     if (sortCol === col) {
@@ -247,27 +253,46 @@ export function TraitsTab({ traits, onInspectSpecies }: TraitsTabProps) {
             ))}
           </div>
 
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setScale('prob')}
-              className={`px-3 py-1 rounded-md font-medium ${
-                scale === 'prob' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              Probability Scale
-            </button>
-            <button
-              type="button"
-              onClick={() => setScale('logit')}
-              className={`px-3 py-1 rounded-md font-medium ${
-                scale === 'logit' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              Logit Scale
-            </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={recordedOnly}
+                onChange={(e) => setRecordedOnly(e.target.checked)}
+                className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+              />
+              <span>
+                Manuscript subset: <strong>288 recorded species</strong> (hide 7 unrecorded)
+              </span>
+            </label>
+
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setScale('prob')}
+                className={`px-3 py-1 rounded-md font-medium ${
+                  scale === 'prob' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                Probability Scale
+              </button>
+              <button
+                type="button"
+                onClick={() => setScale('logit')}
+                className={`px-3 py-1 rounded-md font-medium ${
+                  scale === 'logit' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                Logit Scale
+              </button>
+            </div>
           </div>
         </div>
+        <p className="text-[11px] text-slate-500 mt-2.5">
+          <strong>Note:</strong> 7 modeled species (e.g. <em>Ablennes hians</em>, equilibrium ψ_eq =
+          91%) had zero detections in the 230 sites with Bio-ORACLE productivity data and were
+          excluded from manuscript totals (288 species); their estimates reflect hierarchical priors.
+        </p>
       </Card>
 
       {/* Guilds + Body Size plots */}
